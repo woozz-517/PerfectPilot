@@ -1,0 +1,20 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+
+# .NET
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Raspberry Pi calibration (device-specific)
+controller/calibration.json
+controller/throttle_calibration.json
+controller/*.tmp
