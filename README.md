@@ -1,41 +1,78 @@
-# PerfectPilot
+<h1 align="center">🕹️ PerfectPilot</h1>
 
-**Raspberry Pi 조종기 연동 3D 비행 게임**
+<p align="center"><strong>Raspberry Pi 조종기와 연동하는 3D 비행 게임</strong></p>
 
-개인 프로젝트 · C# Godot .NET, Python, TCP/JSON, SPI·GPIO
+<p align="center"><img alt="C#" src="https://img.shields.io/badge/C%23-512BD4?style=flat&amp;logo=dotnet&amp;logoColor=white"> <img alt="Godot .NET" src="https://img.shields.io/badge/Godot%20.NET-385F83?style=flat&amp;logo=godotengine&amp;logoColor=white"> <img alt="Python" src="https://img.shields.io/badge/Python-326C99?style=flat&amp;logo=python&amp;logoColor=white"> <img alt="Raspberry Pi" src="https://img.shields.io/badge/Raspberry%20Pi-A22846?style=flat&amp;logo=raspberrypi&amp;logoColor=white"></p>
 
-[프로젝트 목록](https://github.com/woozz-517) · [내 담당](#내-담당) · [설계와 검증](#설계와-검증)
+<p align="center">2026.10.14 – 10.15 · 개인 프로젝트 · 게임, 조종기 및 통신 구현</p>
 
-## 시연
+<p align="center"><a href="https://github.com/woozz-517">프로젝트 목록</a> · <a href="#demo">시연</a> · <a href="#role">담당 업무</a> · <a href="#design">설계</a> · <a href="#checks">검증</a> · <a href="#run">실행</a></p>
 
-![Raspberry Pi 조종기를 사용한 PerfectPilot 비행 시연](docs/images/demo.gif)
+실물 조이스틱과 스로틀로 기체를 조종하고, 게임 속 경고는 조종기의 LED와 부저로 받습니다. PC와 Raspberry Pi가 하나의 TCP 연결에서 입력과 상태를 양방향으로 주고받습니다.
 
-물리 조이스틱과 스로틀 입력으로 비행하고, 게임의 경고 상태는 조종기의 LED와 부저로 전달됩니다.
+<a name="demo"></a>
 
-[조종석 화면](docs/images/cockpit.jpg) · [조종기 사진](docs/images/controller.jpg) · [배선](docs/WIRING.md)
+## 🎬 시연
 
-## 내 담당
+![조종기를 움직여 기체를 조작하는 비행 시연](docs/images/demo.gif)
 
-- **물리 조종기**의 아날로그 입력, 스로틀 보정, 버튼 디바운스와 LED·부저 출력을 구현했습니다. [Python 조종기 코드](controller/)
-- **양방향 TCP 통신**에 조종기 입력과 게임 상태 메시지의 규격을 정의했습니다. [메시지 규격](docs/PROTOCOL.md) · [C# 클라이언트](game/CSharp/Networking/PiControllerClient.cs)
-- **C#·Godot .NET 게임**에 비행 조작, 조종석 HUD, 훈련 단계, 키보드 입력 모드를 구현했습니다. [비행 코드](game/CSharp/Flight/)
+<table>
+<tr>
+<td width="50%" align="center"><a href="docs/images/controller.jpg"><img src="docs/images/controller.jpg" alt="조이스틱과 스로틀을 연결한 실물 조종기" width="100%"></a></td>
+<td width="50%" align="center"><a href="docs/images/cockpit.jpg"><img src="docs/images/cockpit.jpg" alt="조종석 시점의 비행 정보와 HUD" width="100%"></a></td>
+</tr>
+<tr><td align="center">조이스틱과 스로틀을 연결한 실물 조종기</td><td align="center">조종석 시점의 비행 정보와 HUD</td></tr>
+</table>
 
-## 설계와 검증
+조종기 없이 실행할 때는 `F2`로 키보드 입력을 선택합니다. [키보드 조작 방법](#run) · [배선 사진](docs/images/breadboard.jpg)
 
-### 조종기 보정과 입력 전달
+<a name="role"></a>
 
-MCP3008에서 읽은 스로틀 ADC 값은 레버 양 끝에서 각각 60회 측정한 중앙값을 기준으로 0~100%에 대응시킵니다. 측정 편차가 크거나 레버 이동 폭이 작으면 기존 보정값을 유지합니다.
+## 👨‍💻 담당 업무
 
-### 메시지 복원과 연결 끊김
+| 구성 | 구현 내용 | 코드 |
+| --- | --- | --- |
+| PC 게임 | C#과 Godot .NET으로 비행 조작, 조종석 HUD, 레이더, 훈련 단계 및 키보드 입력 구현 | [비행](game/CSharp/Flight/) · [화면](game/CSharp/UI/) |
+| 조종기 | MCP3008로 아날로그 입력을 읽고 버튼 떨림 제거, 스로틀 보정, LED·부저 출력 처리 | [입력 처리](controller/hardware.py) · [보정](controller/throttle.py) |
+| 통신 | Python 서버와 C# 클라이언트의 메시지 형식, 입력 순서 및 재접속 처리 구현 | [서버](controller/tcp_server.py) · [클라이언트](game/CSharp/Networking/PiControllerClient.cs) |
 
-조종기는 입력을 30Hz로 보내고, PC는 게임 상태를 10Hz로 전달합니다. TCP에서 나뉘거나 합쳐진 데이터는 줄바꿈으로 구분된 JSON 메시지로 조립합니다. 버튼 이벤트는 증가하는 카운터로 구분합니다. 입력이 0.5초 이상 끊기면 게임은 `WAITING` 상태로 들어가고, Pi에도 피드백 출력을 끄는 타임아웃을 둡니다. [메시지 처리 코드](game/CSharp/Networking/ControllerProtocol.cs)
+<a name="design"></a>
 
-### 검증
+## ⚙️ 설계와 문제 해결
 
-- 게임 자동 검사 141개 항목과 조종기 Python 테스트 46개가 통과했습니다. 게임의 통신과 키보드 입력은 각각 `--network-test`, `--keyboard-test`로 확인할 수 있습니다. [조종기 테스트](controller/tests/)
-- 실제 Raspberry Pi와 TCP 연동을 확인했습니다.
+### 입력과 피드백의 흐름
 
-## 실행 방법
+```mermaid
+flowchart LR
+    A["조이스틱 · 스로틀 · 버튼"] -->|"200 Hz 읽기"| B["Pi · Python"]
+    B -->|"입력 30 Hz"| C["PC · Godot .NET"]
+    C -->|"게임 상태 10 Hz"| B
+    B --> D["LED · 부저"]
+```
+
+**레버마다 달라지는 입력 범위**를 맞추기 위해 양 끝에서 각각 60회 측정한 중앙값을 0%와 100%로 사용합니다. 레버를 밀었을 때 센서 값이 작아지는 경우도 두 끝점의 방향에 맞춰 계산합니다. 편차가 크거나 이동 폭이 너무 작으면 기존 보정값을 유지합니다.
+
+### 재접속 직후 이전 버튼 입력이 반복되는 문제
+
+TCP에서는 한 번 읽은 데이터가 메시지 중간에서 끊기거나 여러 메시지를 포함할 수 있습니다. 줄바꿈 단위로 JSON을 복원하고, 버튼을 누른 횟수는 누적 카운터로 전송합니다. 새로 연결되면 첫 카운터를 기준으로 삼아 이전 클릭이 다시 실행되지 않게 했습니다. [메시지 규격](docs/PROTOCOL.md) · [수신 처리](game/CSharp/Networking/ControllerProtocol.cs)
+
+입력이 0.5초 동안 끊기면 게임은 `WAITING` 상태로 전환합니다. Pi도 게임 상태가 제때 도착하지 않으면 LED와 부저를 끕니다.
+
+<a name="checks"></a>
+
+## 🧪 검증과 한계
+
+| 환경 | 검증 내용 |
+| --- | --- |
+| [Python 조종기 시험](controller/tests/) | 스로틀 방향 반전, 불안정한 보정값 거부, 모의 GPIO 입출력 등 46건 통과 |
+| [Godot 자동 검사](game/CSharp/Tests/SelfTests.cs) | 메시지 분할·복원, 중복 순번 거부, 재접속 등 게임 내 검사 141개 항목 통과 |
+| 실물 연동 | Raspberry Pi와 PC의 TCP 연결에서 조종 입력 전달 및 재접속 확인 |
+
+30 Hz와 10 Hz는 설정한 전송 주기입니다. 입력부터 화면에 반영되기까지의 실제 지연 시간은 별도 측정이 필요합니다.
+
+<a name="run"></a>
+
+## 🚀 실행 방법
 
 ### 1. Raspberry Pi
 배선은 [docs/WIRING.md](docs/WIRING.md), 설치와 보정은 [controller/README.md](controller/README.md)를 참고합니다.
@@ -64,3 +101,14 @@ Pi 없이 키보드로도 플레이할 수 있습니다. `F2`로 입력 방식�
 | `C` | 시점 전환 |
 | `Space` | 미사일 |
 | `Esc` / `R` | 일시정지 / 재시작 |
+
+
+### 3. 자동 검사
+
+조종기 시험은 [controller](controller/)에서 `python -m unittest discover -s tests`로 실행합니다. GPIO 모의 시험을 포함하려면 `gpiozero`가 필요합니다. 게임 빌드 후에는 저장소 루트에서 아래 명령으로 검사 항목을 나눠 실행합니다.
+
+```bash
+godot --path game -- --self-test
+godot --path game -- --network-test
+godot --path game -- --keyboard-test
+```
