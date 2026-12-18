@@ -6,9 +6,9 @@
 
 <p align="center">2026.10.14 – 10.15 · 개인 프로젝트 · 게임, 조종기 및 통신 구현</p>
 
-<p align="center"><a href="https://github.com/woozz-517">프로젝트 목록</a> · <a href="#demo">시연</a> · <a href="#role">담당 업무</a> · <a href="#design">설계</a> · <a href="#checks">검증</a> · <a href="#run">실행</a></p>
+<p align="center"><a href="https://github.com/woozz-517">프로젝트 목록</a> · <a href="#demo">시연</a> · <a href="#role">구현 범위</a> · <a href="#design">설계</a> · <a href="#checks">연동 시험</a> · <a href="#run">실행</a></p>
 
-실물 조이스틱과 스로틀로 기체를 조종하고, 게임 속 경고는 조종기의 LED와 부저로 받습니다. PC와 Raspberry Pi가 하나의 TCP 연결에서 입력과 상태를 양방향으로 주고받습니다.
+실물 조이스틱과 스로틀로 조종하는 3D 비행 게임입니다. 표적 조준이 끝나갈수록 조종기의 초록 LED가 더 자주 깜빡이고 부저음 간격도 짧아집니다. 위험 경고가 들어오면 빨간 LED가 깜빡이고 부저가 짧게 두 번씩 울립니다.
 
 <a name="demo"></a>
 
@@ -28,47 +28,43 @@
 
 <a name="role"></a>
 
-## 👨‍💻 담당 업무
+## 👨‍💻 구현 범위
 
-| 구성 | 구현 내용 | 코드 |
-| --- | --- | --- |
-| PC 게임 | C#과 Godot .NET으로 비행 조작, 조종석 HUD, 레이더, 훈련 단계 및 키보드 입력 구현 | [비행](game/CSharp/Flight/) · [화면](game/CSharp/UI/) |
-| 조종기 | MCP3008로 아날로그 입력을 읽고 버튼 떨림 제거, 스로틀 보정, LED·부저 출력 처리 | [입력 처리](controller/hardware.py) · [보정](controller/throttle.py) |
-| 통신 | Python 서버와 C# 클라이언트의 메시지 형식, 입력 순서 및 재접속 처리 구현 | [서버](controller/tcp_server.py) · [클라이언트](game/CSharp/Networking/PiControllerClient.cs) |
+PC에서는 C#과 Godot .NET으로 [비행 조작](game/CSharp/Flight/)과 [조종석 HUD·레이더](game/CSharp/UI/)를 만들었습니다. Raspberry Pi에서는 MCP3008로 조이스틱과 스로틀 값을 읽고, 버튼을 누르면 미사일 발사·시점 전환·랜딩기어 조작을 게임에 전달하도록 구현했습니다.
+
+Raspberry Pi의 [Python 서버](controller/tcp_server.py)와 PC의 [C# 클라이언트](game/CSharp/Networking/PiControllerClient.cs)는 하나의 TCP 연결로 조종 입력과 게임 상태를 주고받습니다.
+
+```mermaid
+flowchart LR
+    A["조이스틱 · 스로틀 · 버튼"] --> B["Raspberry Pi"]
+    B -->|"축 값 · 버튼 누름 횟수"| C["PC · Godot .NET"]
+    C -->|"조준 진행률 · 위험 경고"| B
+    B --> D["LED · 부저"]
+```
 
 <a name="design"></a>
 
 ## ⚙️ 설계와 문제 해결
 
-### 입력과 피드백의 흐름
+### 스로틀을 밀었는데 출력이 줄어들 때
 
-```mermaid
-flowchart LR
-    A["조이스틱 · 스로틀 · 버튼"] -->|"200 Hz 읽기"| B["Pi · Python"]
-    B -->|"입력 30 Hz"| C["PC · Godot .NET"]
-    C -->|"게임 상태 10 Hz"| B
-    B --> D["LED · 부저"]
-```
+가변저항의 연결 방향에 따라 레버를 앞으로 밀수록 [센서 값](controller/hardware.py)이 작아지기도 합니다. 그래서 [스로틀을 보정할 때](controller/throttle.py) 레버를 끝까지 당긴 상태에서 읽은 값들의 중앙값을 0%로, 끝까지 민 상태의 중앙값을 100%로 잡았습니다. 센서 값이 작아지는 방향으로 레버를 밀어도 출력은 커집니다.
 
-**레버마다 달라지는 입력 범위**를 맞추기 위해 양 끝에서 각각 60회 측정한 중앙값을 0%와 100%로 사용합니다. 레버를 밀었을 때 센서 값이 작아지는 경우도 두 끝점의 방향에 맞춰 계산합니다. 편차가 크거나 이동 폭이 너무 작으면 기존 보정값을 유지합니다.
+### 조준과 경고가 동시에 들어올 때
 
-### 재접속 직후 이전 버튼 입력이 반복되는 문제
+조준이 끝나면 초록 LED가 계속 켜지고 부저가 길게 울립니다. 이때 위험 경고가 들어오면 [출력 제어 코드](controller/gpio_output.py#L87-L113)가 경고를 먼저 처리해 초록 LED를 끄고 빨간 LED와 경고음으로 전환합니다.
 
-TCP에서는 한 번 읽은 데이터가 메시지 중간에서 끊기거나 여러 메시지를 포함할 수 있습니다. 줄바꿈 단위로 JSON을 복원하고, 버튼을 누른 횟수는 누적 카운터로 전송합니다. 새로 연결되면 첫 카운터를 기준으로 삼아 이전 클릭이 다시 실행되지 않게 했습니다. [메시지 규격](docs/PROTOCOL.md) · [수신 처리](game/CSharp/Networking/ControllerProtocol.cs)
+### 연결이 끊겼다가 돌아올 때
 
-입력이 0.5초 동안 끊기면 게임은 `WAITING` 상태로 전환합니다. Pi도 게임 상태가 제때 도착하지 않으면 LED와 부저를 끕니다.
+미사일 버튼을 누른 직후 연결이 끊기면, 다시 연결됐을 때 같은 입력을 한 번 더 처리할 수 있습니다. 버튼을 누를 때마다 조종기에서 횟수를 늘려 보내고, PC에서는 재접속 후 처음 받은 횟수를 기준으로 삼았습니다. 그 뒤에 값이 증가할 때만 새 입력으로 처리합니다. [메시지 규격](docs/PROTOCOL.md) · [수신 처리](game/CSharp/Networking/ControllerProtocol.cs)
 
 <a name="checks"></a>
 
-## 🧪 검증과 한계
+## 🧪 연동 시험
 
-| 시험 환경 | 확인한 결과 |
-| --- | --- |
-| [Python 조종기 단위 시험](controller/tests/) | 스로틀 방향 반전, 불안정한 보정값 거부, 모의 GPIO 입출력 등 **46건 통과** |
-| [Godot .NET 자동 검사](game/CSharp/Tests/SelfTests.cs) | 메시지 분할·복원, 중복 순번 거부 등 **141개 검증 항목 통과** |
-| [C# 클라이언트와 Python 서버 간 TCP 연동](game/CSharp/Tests/NetworkTests.cs) | 한 번의 실행에서 서버가 게임 상태 패킷 **60개**를 수신해 처리. 표적 잠금보다 경고 표시가 우선하고, 재접속 후 미사일 발사 입력이 반복되지 않는 것을 확인 |
+[조종기 시험](controller/tests/)에서는 스로틀 방향을 바꿔도 출력이 올바르게 변하는지 확인했습니다. [TCP 연동 시험](game/CSharp/Tests/NetworkTests.cs)에서는 조준 중 경고가 우선하는지, 서버를 재시작한 뒤 이전 미사일 발사 입력이 반복되지 않는지 확인했습니다.
 
-Godot 자동 검사와 TCP 연동 결과는 v4.0 검증 기록을 기준으로 정리했습니다. TCP 시험은 같은 PC에서 서버를 중지했다가 다시 시작하는 방식으로 진행했습니다. 조이스틱·버튼 입력과 LED·부저 출력에는 모의 GPIO를 사용했습니다. 입력 30 Hz와 상태 10 Hz는 설정한 전송 주기이며, 실물 조종기의 입력이 화면에 반영되기까지 걸리는 시간은 측정하지 않았습니다.
+시연에는 실물 조종기를 사용했습니다. 재접속 시험은 같은 PC에서 Python 서버와 게임을 실행하고 GPIO 입출력을 모의로 처리했습니다.
 
 <a name="run"></a>
 
@@ -102,13 +98,13 @@ Pi 없이 키보드로도 플레이할 수 있습니다. `F2`로 입력 방식�
 | `Space` | 미사일 |
 | `Esc` / `R` | 일시정지 / 재시작 |
 
-
 ### 3. 자동 검사
 
-조종기 시험은 [controller](controller/)에서 `python -m unittest discover -s tests`로 실행합니다. GPIO 모의 시험을 포함하려면 `gpiozero`가 필요합니다. 게임 빌드 후에는 저장소 루트에서 아래 명령으로 검사 항목을 나눠 실행합니다.
+[controller](controller/) 폴더에서 `python -m unittest discover -s tests`로 조종기 시험을 실행합니다. GPIO 모의 시험에는 `gpiozero`가 필요합니다. 게임을 빌드한 뒤 저장소 루트에서 [게임 자체 검사](game/CSharp/Tests/SelfTests.cs)와 키보드 입력 시험을 실행할 수 있습니다.
 
 ```bash
 godot --path game -- --self-test
-godot --path game -- --network-test
 godot --path game -- --keyboard-test
 ```
+
+`--network-test`는 시험 도중 조종 입력을 보내고 서버를 재시작하는 별도 테스트 환경이 필요합니다.
