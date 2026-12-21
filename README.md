@@ -38,13 +38,7 @@ PC에서는 C#과 Godot .NET으로 [비행 조작](game/CSharp/Flight/)과 [조�
 
 Raspberry Pi의 [Python 서버](controller/tcp_server.py)와 PC의 [C# 클라이언트](game/CSharp/Networking/PiControllerClient.cs)는 하나의 TCP 연결로 조종 입력과 게임 상태를 주고받습니다.
 
-```mermaid
-flowchart LR
-    A["조이스틱 · 스로틀 · 버튼"] --> B["Raspberry Pi"]
-    B -->|"축 값 · 버튼 누름 횟수"| C["PC · Godot .NET"]
-    C -->|"조준 진행률 · 위험 경고"| B
-    B --> D["LED · 부저"]
-```
+![Raspberry Pi와 PC 사이의 조종 입력 및 게임 상태 전송 주기와 연결 중단 후 재접속 순서](docs/images/controller-sequence.png)
 
 <a name="design"></a>
 
