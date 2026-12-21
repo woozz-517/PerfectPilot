@@ -1,4 +1,4 @@
-<h1 align="center">🕹️ PerfectPilot</h1>
+<h1 align="center">🕹️ PerfectPilot — Raspberry Pi 조종기와 TCP로 연동하는 3D 비행 게임</h1>
 
 <p align="center"><strong>Raspberry Pi 조종기와 연동하는 3D 비행 게임</strong></p>
 
