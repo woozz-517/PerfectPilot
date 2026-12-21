@@ -14,6 +14,10 @@
 
 ## 🎬 시연
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=7rziiV-6V5M"><strong>▶ YouTube에서 전체 시연 보기 · 05:36</strong></a>
+</p>
+
 ![조종기를 움직여 기체를 조작하는 비행 시연](docs/images/demo.gif)
 
 <table>
