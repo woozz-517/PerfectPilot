@@ -71,24 +71,18 @@ Raspberry Pi의 [Python 서버](controller/tcp_server.py)와 PC의 [C# 클라이
 
 ## 🚀 실행 방법
 
-### 1. Raspberry Pi
-배선은 [docs/WIRING.md](docs/WIRING.md), 설치와 보정은 [controller/README.md](controller/README.md)를 참고합니다.
+### 1. PC에서 키보드로 실행
+
+**실행 환경** · Godot 4.7.2 .NET, .NET 10 SDK
+
+Raspberry Pi 없이 키보드로 바로 플레이할 수 있습니다. Godot .NET 에디터에서 `game/project.godot`을 열고 빌드한 뒤 실행합니다.
+
+명령줄을 사용한다면 저장소 루트에서 다음 두 명령을 실행합니다. `godot`이 PATH에 없으면 Godot .NET 실행 파일 경로를 사용합니다.
 
 ```bash
-cd controller
-python3 main.py
+dotnet build game/PerfectPilot.csproj
+godot --path game
 ```
-
-### 2. PC 게임
-- Godot 4.7 .NET 버전과 .NET 10 SDK가 필요합니다.
-- Godot에서 `game/project.godot`를 열고 빌드한 뒤 실행합니다.
-- 조종기에 연결하려면 실행 인자로 Pi 주소를 넘깁니다. 에디터에서는 Project Settings → Editor → Run → Main Run Args에 `--pi-host <Pi IP>`를 넣습니다. 명령줄에서는 다음과 같이 실행합니다.
-
-```bash
-godot --path game -- --pi-host 192.0.2.10
-```
-
-`--pi-host`를 생략하면 키보드 입력으로 시작합니다. `F2`를 누르면 키보드와 조종기 입력을 전환할 수 있습니다.
 
 | 키 | 동작 |
 | --- | --- |
@@ -98,6 +92,23 @@ godot --path game -- --pi-host 192.0.2.10
 | `C` | 시점 전환 |
 | `Space` | 미사일 |
 | `Esc` / `R` | 일시정지 / 재시작 |
+
+### 2. Raspberry Pi 조종기 연결 (선택)
+
+Raspberry Pi에서 [배선](docs/WIRING.md)과 [설치·보정](controller/README.md)을 마친 뒤 저장소 루트에서 조종기 프로그램을 실행합니다.
+
+```bash
+cd controller
+python3 main.py
+```
+
+PC에서 저장소 루트로 이동한 뒤 `192.0.2.10`을 실제 Pi 주소로 바꿔 실행합니다.
+
+```bash
+godot --path game -- --pi-host 192.0.2.10
+```
+
+에디터에서는 **Project Settings → Editor → Run → Main Run Args**에 `-- --pi-host <Pi IP>`를 입력합니다. 게임 실행 중 `F2`로 키보드와 조종기 입력을 전환할 수 있습니다.
 
 ### 3. 자동 검사
 
