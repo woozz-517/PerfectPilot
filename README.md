@@ -1,7 +1,5 @@
 <h1 align="center">🕹️ PerfectPilot — Raspberry Pi 조종기와 TCP로 연동하는 3D 비행 게임</h1>
 
-<p align="center"><strong>Raspberry Pi 조종기와 연동하는 3D 비행 게임</strong></p>
-
 <p align="center"><img alt="C#" src="https://img.shields.io/badge/C%23-512BD4?style=flat&amp;logo=dotnet&amp;logoColor=white"> <img alt="Godot .NET" src="https://img.shields.io/badge/Godot%20.NET-385F83?style=flat&amp;logo=godotengine&amp;logoColor=white"> <img alt="Python" src="https://img.shields.io/badge/Python-326C99?style=flat&amp;logo=python&amp;logoColor=white"> <img alt="Raspberry Pi" src="https://img.shields.io/badge/Raspberry%20Pi-A22846?style=flat&amp;logo=raspberrypi&amp;logoColor=white"></p>
 
 <p align="center">2026.10.14 – 10.15 · 개인 프로젝트 · 게임, 조종기 및 통신 구현</p>
